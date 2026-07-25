@@ -1,0 +1,71 @@
+{
+  "name": "retail_lakehouse_pipeline",
+  "email_notifications": {
+    "on_failure": []
+  },
+  "tasks": [
+    {
+      "task_key": "generate_data",
+      "notebook_task": {
+        "notebook_path": "/Workspace/retail_lakehouse/01_data_generator",
+        "base_parameters": {
+          "mode": "incremental"
+        }
+      },
+      "environment_key": "serverless_default"
+    },
+    {
+      "task_key": "bronze_ingestion",
+      "depends_on": [
+        { "task_key": "generate_data" }
+      ],
+      "notebook_task": {
+        "notebook_path": "/Workspace/retail_lakehouse/02_bronze_autoloader"
+      },
+      "environment_key": "serverless_default"
+    },
+    {
+      "task_key": "silver_dlt_pipeline",
+      "depends_on": [
+        { "task_key": "bronze_ingestion" }
+      ],
+      "pipeline_task": {
+        "pipeline_id": "REPLACE_WITH_YOUR_DLT_PIPELINE_ID"
+      }
+    },
+    {
+      "task_key": "gold_layer",
+      "depends_on": [
+        { "task_key": "silver_dlt_pipeline" }
+      ],
+      "notebook_task": {
+        "notebook_path": "/Workspace/retail_lakehouse/04_gold_layer"
+      },
+      "environment_key": "serverless_default"
+    },
+    {
+      "task_key": "streaming_clickstream",
+      "depends_on": [
+        { "task_key": "silver_dlt_pipeline" }
+      ],
+      "notebook_task": {
+        "notebook_path": "/Workspace/retail_lakehouse/05_streaming_clickstream"
+      },
+      "environment_key": "serverless_default"
+    }
+  ],
+  "environments": [
+    {
+      "environment_key": "serverless_default",
+      "spec": {
+        "client": "1"
+      }
+    }
+  ],
+  "schedule": {
+    "quartz_cron_expression": "0 0 2 * * ?",
+    "timezone_id": "Asia/Kolkata",
+    "pause_status": "PAUSED"
+  },
+  "format": "MULTI_TASK"
+}
